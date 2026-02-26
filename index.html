@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f0f0f">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuaderno de Recetas</title>
+
+<style>
+body{
+    margin:0;
+    background:#0f0f0f;
+    font-family:Arial, sans-serif;
+    color:white;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:20px;
+}
+
+h1{ margin-bottom:15px; }
+
+input{
+    width:100%;
+    max-width:400px;
+    padding:12px;
+    margin:6px 0;
+    background:#1e1e1e;
+    border:1px solid #444;
+    border-radius:8px;
+    color:white;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    margin:5px;
+    cursor:pointer;
+}
+
+.guardar{ background:#2ecc71; color:white; }
+.nav{ background:#3498db; color:white; }
+.eliminar{ background:#e74c3c; color:white; }
+
+.libro{
+    width:100%;
+    max-width:400px;
+    margin:30px 0;
+}
+
+.pagina{
+    background:#1a1a1a;
+    border-radius:12px;
+    box-shadow:0 0 20px rgba(0,0,0,0.6);
+    padding:20px;
+    text-align:center;
+    transition:transform 0.4s ease, opacity 0.4s ease;
+}
+
+.pagina img{
+    width:100%;
+    border-radius:10px;
+    margin-top:10px;
+}
+
+/* Animaciones suaves */
+.slide-left{
+    transform:translateX(-30px);
+    opacity:0;
+}
+
+.slide-right{
+    transform:translateX(30px);
+    opacity:0;
+}
+</style>
+</head>
+<body>
+
+<h1>📖 Mi Cuaderno</h1>
+
+<input type="text" id="titulo" placeholder="Título de la receta">
+<input type="file" id="imagen" accept="image/*">
+<button class="guardar" onclick="guardarReceta()">Guardar</button>
+
+<div class="libro">
+    <div class="pagina" id="pagina"></div>
+</div>
+
+<div>
+    <button class="nav" onclick="anterior()">⬅ Anterior</button>
+    <button class="nav" onclick="siguiente()">Siguiente ➡</button>
+    <button class="eliminar" onclick="eliminar()">Eliminar 🗑</button>
+</div>
+
+<script>
+let recetas = JSON.parse(localStorage.getItem("recetas")) || [];
+let paginaActual = 0;
+let imagenBase64 = "";
+
+const tituloInput = document.getElementById("titulo");
+const imagenInput = document.getElementById("imagen");
+const pagina = document.getElementById("pagina");
+
+imagenInput.addEventListener("change", function(){
+    const archivo = this.files[0];
+    if(archivo){
+        const lector = new FileReader();
+        lector.onload = function(){
+            imagenBase64 = lector.result;
+        }
+        lector.readAsDataURL(archivo);
+    }
+});
+
+function guardarReceta(){
+    if(!tituloInput.value || !imagenBase64){
+        alert("Completa todo");
+        return;
+    }
+
+    recetas.push({
+        titulo: tituloInput.value,
+        imagen: imagenBase64
+    });
+
+    localStorage.setItem("recetas", JSON.stringify(recetas));
+
+    tituloInput.value = "";
+    imagenInput.value = "";
+    imagenBase64 = "";
+
+    paginaActual = recetas.length - 1;
+    mostrarPagina();
+}
+
+function mostrarPagina(direccion=1){
+    if(recetas.length === 0){
+        pagina.innerHTML = "<p>No hay recetas</p>";
+        return;
+    }
+
+    pagina.classList.add(direccion === 1 ? "slide-left" : "slide-right");
+
+    setTimeout(()=>{
+        const receta = recetas[paginaActual];
+        pagina.innerHTML = `
+            <h2>${receta.titulo}</h2>
+            <img src="${receta.imagen}">
+            <p>Página ${paginaActual+1} de ${recetas.length}</p>
+        `;
+
+        pagina.classList.remove("slide-left");
+        pagina.classList.remove("slide-right");
+    },200);
+}
+
+function siguiente(){
+    if(paginaActual < recetas.length-1){
+        paginaActual++;
+        mostrarPagina(1);
+    }
+}
+
+function anterior(){
+    if(paginaActual > 0){
+        paginaActual--;
+        mostrarPagina(-1);
+    }
+}
+
+function eliminar(){
+    if(recetas.length === 0) return;
+
+    recetas.splice(paginaActual,1);
+    localStorage.setItem("recetas", JSON.stringify(recetas));
+
+    if(paginaActual > 0) paginaActual--;
+    mostrarPagina();
+}
+
+window.onload = mostrarPagina;
+</script>
+
+
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js")
+    .then(() => console.log("Service Worker registrado"))
+    .catch(error => console.log("Error:", error));
+}
+</script>
+</body>
+</html>
